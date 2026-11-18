@@ -1,0 +1,27 @@
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Go binaries
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Logs
+*.log
+
+# Database backups
+*.sql
+*.dump
+*.backup
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

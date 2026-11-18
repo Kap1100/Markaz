@@ -1,0 +1,186 @@
+
+<!DOCTYPE html>
+<html lang="tg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MARKAZ - Login</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #eef2f7;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .login-box {
+            background: white;
+            width: 360px;
+            max-width: 92%;
+            padding: 35px;
+            border-radius: 14px;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.08);
+        }
+
+        h1 {
+            text-align: center;
+            color: #1e3a5f;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #777;
+            margin-bottom: 25px;
+        }
+
+        input {
+            width: 100%;
+            padding: 13px;
+            margin: 9px 0;
+            border: 1px solid #ddd;
+            border-radius: 7px;
+            font-size: 15px;
+        }
+
+        button {
+            width: 100%;
+            padding: 13px;
+            margin-top: 15px;
+            border: none;
+            border-radius: 7px;
+            background: #1e3a5f;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #294f7c;
+        }
+
+        #message {
+            text-align: center;
+            color: #d32f2f;
+            margin-top: 15px;
+        }
+
+        .language {
+            text-align: right;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="login-box">
+
+    <div class="language">
+        <select id="language" onchange="changeLanguage()">
+            <option value="tg">Тоҷикӣ</option>
+            <option value="ru">Русский</option>
+        </select>
+    </div>
+
+    <h1>MARKAZ</h1>
+
+    <p class="subtitle" id="subtitle">
+        Маркази омӯзишӣ
+    </p>
+
+    <form id="loginForm">
+
+        <input
+            type="text"
+            id="username"
+            placeholder="Номи корбар"
+            required
+        >
+
+        <input
+            type="password"
+            id="password"
+            placeholder="Парол"
+            required
+        >
+
+        <button type="submit" id="loginButton">
+            Ворид шудан
+        </button>
+
+    </form>
+
+    <p id="message"></p>
+
+</div>
+
+<script>
+const translations = {
+    tg: {
+        subtitle: "Маркази омӯзишӣ",
+        username: "Номи корбар",
+        password: "Парол",
+        button: "Ворид шудан"
+    },
+    ru: {
+        subtitle: "Учебный центр",
+        username: "Имя пользователя",
+        password: "Пароль",
+        button: "Войти"
+    }
+};
+
+function changeLanguage() {
+    const lang = document.getElementById("language").value;
+    const t = translations[lang];
+
+    document.getElementById("subtitle").textContent = t.subtitle;
+    document.getElementById("username").placeholder = t.username;
+    document.getElementById("password").placeholder = t.password;
+    document.getElementById("loginButton").textContent = t.button;
+}
+
+document.getElementById("loginForm").addEventListener("submit",
+    async function(e) {
+        e.preventDefault();
+
+        const message = document.getElementById("message");
+        message.textContent = "";
+
+        try {
+            const response = await fetch("/login", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    username: document.getElementById("username").value,
+                    password: document.getElementById("password").value
+                })
+            });
+
+            if (!response.ok) {
+                message.textContent = "Номи корбар ё парол нодуруст аст";
+                return;
+            }
+
+            window.location.href = "/dashboard";
+
+        } catch (error) {
+            message.textContent = "Хатои пайвастшавӣ ба сервер";
+        }
+    }
+);
+</script>
+
+</body>
+</html>
