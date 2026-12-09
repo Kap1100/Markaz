@@ -1440,3 +1440,273 @@ th, td {
 .dashboard-details-table tr:hover {
     background: #f8fafc;
 }
+.sidebar-logout {
+    margin-top: auto;
+    padding-top: 20px;
+}
+
+.logout-btn {
+    background: #dc3545 !important;
+    color: white !important;
+    width: 100%;
+}
+
+.logout-btn:hover {
+    background: #b02a37 !important;
+}
+
+/* ===== STUDENTS PAGE - MODERN COMPACT DESIGN ===== */
+
+#students {
+    padding: 20px;
+}
+
+#students h3 {
+    font-size: 17px;
+    font-weight: 650;
+    margin: 0 0 15px;
+    color: #263449;
+}
+
+#students hr {
+    border: 0;
+    border-top: 1px solid #e5eaf1;
+    margin: 22px 0;
+}
+
+#students .excel-import-box,
+#students .student-form-card {
+    background: #ffffff;
+    border: 1px solid #e5eaf1;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 8px rgba(20, 40, 70, 0.04);
+}
+
+#students .section-heading {
+    margin-bottom: 18px;
+}
+
+#students .section-heading h3 {
+    margin-bottom: 5px;
+}
+
+#students .section-heading p {
+    color: #8491a5;
+    font-size: 13px;
+    margin: 0;
+}
+
+/* Form grid */
+
+#students .student-form-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    align-items: end;
+}
+
+#students .student-field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+}
+
+#students .student-field label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #526176;
+}
+
+#students .student-field input,
+#students .student-field select {
+    width: 100%;
+    height: 40px;
+    padding: 0 11px;
+    border: 1px solid #dce3ed;
+    border-radius: 7px;
+    background: #fff;
+    color: #263449;
+    font-size: 13px;
+    outline: none;
+    box-sizing: border-box;
+}
+
+#students .student-field input:focus,
+#students .student-field select:focus {
+    border-color: #3978ee;
+    box-shadow: 0 0 0 3px rgba(57, 120, 238, 0.10);
+}
+
+#students .student-form-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+#students .student-form-actions button {
+    height: 40px;
+    padding: 0 20px;
+    border: none;
+    border-radius: 7px;
+    background: #2864e8;
+    color: white;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#students .student-form-actions button:hover {
+    background: #174fc9;
+}
+
+#students .student-form-actions p {
+    margin: 0;
+    font-size: 12px;
+}
+
+/* Excel import */
+
+#students .excel-import-box p {
+    font-size: 13px;
+    color: #68778c;
+}
+
+#students #excelPreviewForm {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+#students #excelPreviewForm input[type="file"] {
+    max-width: 350px;
+    font-size: 13px;
+}
+
+#students #excelPreviewForm button,
+#students > button {
+    height: 38px;
+    padding: 0 16px;
+    border: none;
+    border-radius: 7px;
+    background: #2864e8;
+    color: white;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* Tables */
+
+#students table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+    font-size: 13px;
+}
+
+#students table th {
+    background: #f3f6fb;
+    color: #526176;
+    font-weight: 650;
+    text-align: left;
+    padding: 12px;
+    border-bottom: 1px solid #e5eaf1;
+}
+
+#students table td {
+    padding: 12px;
+    border-bottom: 1px solid #edf0f5;
+    color: #39485d;
+}
+
+#students table tbody tr:hover {
+    background: #f8faff;
+}
+
+/* Responsive */
+
+@media (max-width: 900px) {
+    #students .student-form-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    #students {
+        padding: 12px;
+    }
+
+    #students .student-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    #students .excel-import-box,
+    #students .student-form-card {
+        padding: 14px;
+    }
+
+    #students table {
+        display: block;
+        overflow-x: auto;
+    }
+}
+.students-toolbar {
+    display: grid;
+    grid-template-columns: 2fr 1fr 140px;
+    gap: 12px;
+    margin: 15px 0;
+}
+
+.students-toolbar input,
+.students-toolbar select {
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid #dce3ed;
+    border-radius: 7px;
+    background: white;
+    font-size: 13px;
+}
+
+#studentsPagination {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin: 14px 0;
+    font-size: 13px;
+    color: #526176;
+}
+
+#studentsPagination button {
+    padding: 8px 14px;
+    border: 1px solid #dce3ed;
+    border-radius: 6px;
+    background: white;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    min-width: 90px;
+}
+
+#studentsPagination button:hover:not(:disabled) {
+    background: #eff6ff;
+    border-color: #2563eb;
+}
+
+#studentsPagination button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    color: #64748b;
+}
+
+@media (max-width: 650px) {
+    .students-toolbar {
+        grid-template-columns: 1fr;
+    }
+}

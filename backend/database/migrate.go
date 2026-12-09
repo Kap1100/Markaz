@@ -20,5 +20,7 @@ func Migrate(db *gorm.DB) error {
 		&models.Payment{},
 		&models.StudentBalance{},
 		&models.CenterSetting{},
+		&models.StudentBook{},
+		&models.StudentBookPayment{},
 	)
 }

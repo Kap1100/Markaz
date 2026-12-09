@@ -1,5 +1,4 @@
-package main	
-
+package main
 
 import (
 	"crypto/rand"
@@ -109,6 +108,34 @@ func Login(w http.ResponseWriter, r *http.Request) {
 		"username":  user.Username,
 		"full_name": user.FullName,
 		"role":      user.Role,
+	})
+}
+func Logout(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Методи нодуруст", http.StatusMethodNotAllowed)
+		return
+	}
+
+	cookie, err := r.Cookie("markaz_session")
+	if err == nil {
+		sessions.Lock()
+		delete(sessions.Data, cookie.Value)
+		sessions.Unlock()
+	}
+
+	http.SetCookie(w, &http.Cookie{
+		Name:     "markaz_session",
+		Value:    "",
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   false,
+		SameSite: http.SameSiteStrictMode,
+		MaxAge:   -1,
+	})
+
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	json.NewEncoder(w).Encode(map[string]string{
+		"message": "Шумо аз система баромадед",
 	})
 }
 func GetCurrentUser(w http.ResponseWriter, r *http.Request) {

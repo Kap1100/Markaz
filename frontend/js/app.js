@@ -275,194 +275,253 @@ if (loadDebtorsBtn) {
     // САБТИ ХОНАНДАИ НАВ + ИНТИХОБИ ГУРӮҲ
     // ======================================
 
-    const studentForm = document.getElementById("createStudentForm");
+    
+const studentForm = document.getElementById("createStudentForm");
 
-    if (studentForm) {
-        studentForm.addEventListener("submit", async function(e) {
-            e.preventDefault();
+if (studentForm) {
+    const joinedAtInput = document.getElementById("studentJoinedAt");
 
-            const message = document.getElementById("studentMessage");
-
-            const fullName = document
-                .getElementById("studentFullName")
-                .value.trim();
-
-            const phone = document
-                .getElementById("studentPhone")
-                .value.trim();
-            const bookFee = Number(
-                 document.getElementById("studentBookFee").value || 0
-);    
-
-           const groupSelect = document.getElementById("studentGroup");
-
-console.log("Select:", groupSelect);
-console.log("Value:", groupSelect?.value);
-console.log("Options:", groupSelect?.options.length);
-
-const groupID = Number(groupSelect?.value || 0);
-
-if (!fullName) {
-    if (message) message.textContent = "Ному насабро ворид кунед!";
-    return;
-}
-
-if (!groupID) {
-    if (message) {
-        message.textContent = "Гурӯҳро интихоб кунед!";
+    // Санаи имрӯз
+    if (joinedAtInput && !joinedAtInput.value) {
+        const today = new Date();
+        joinedAtInput.value = new Date(
+            today.getTime() - today.getTimezoneOffset() * 60000
+        ).toISOString().split("T")[0];
     }
-    return;
-}
 
-            if (message) {
-                message.textContent = "Хонанда сабт шуда истодааст...";
+    studentForm.addEventListener("submit", async function(e) {
+        e.preventDefault();
+
+        const message = document.getElementById("studentMessage");
+
+        const fullName = document
+            .getElementById("studentFullName").value.trim();
+
+        const phone = document
+            .getElementById("studentPhone").value.trim();
+
+        const bookFee = Number(
+            document.getElementById("studentBookFee").value || 0
+        );
+
+        const monthlyPrice = Number(
+            document.getElementById("studentMonthlyPrice").value
+        );
+
+        const joinedAt = joinedAtInput?.value;
+
+        const groupID = Number(
+            document.getElementById("studentGroup")?.value || 0
+        );
+
+        if (!fullName) {
+            message.textContent = "Ному насабро ворид кунед!";
+            return;
+        }
+
+        if (!groupID) {
+            message.textContent = "Гурӯҳро интихоб кунед!";
+            return;
+        }
+
+        if (!Number.isFinite(monthlyPrice) || monthlyPrice < 0) {
+            message.textContent = "Нархи таҳсилро дуруст ворид кунед!";
+            return;
+        }
+
+        if (!Number.isFinite(bookFee) || bookFee < 0) {
+            message.textContent = "Пули китоб нодуруст аст!";
+            return;
+        }
+
+        if (!joinedAt) {
+            message.textContent = "Санаи дохилшавиро интихоб кунед!";
+            return;
+        }
+
+        message.textContent = "Хонанда сабт шуда истодааст...";
+
+        try {
+            // ҚАДАМИ 1: Сабти хонанда
+            const studentResponse = await fetch("/students/create", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                credentials: "same-origin",
+                body: JSON.stringify({
+                    full_name: fullName,
+                    phone: phone,
+                    book_fee: bookFee
+                })
+            });
+
+            if (!studentResponse.ok) {
+                throw new Error(await studentResponse.text());
             }
 
-            try {
-                // ҚАДАМИ 1: Сабти хонанда дар база
+            const student = await studentResponse.json();
+            const studentID = student.ID ?? student.id;
 
-                const studentResponse = await fetch("/students/create", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                   body: JSON.stringify({
-    full_name: fullName,
-    phone: phone,
-    book_fee: bookFee
-})
-                });
-
-                if (!studentResponse.ok) {
-                    const errorText = await studentResponse.text();
-                    throw new Error(errorText);
-                }
-
-                const student = await studentResponse.json();
-
-                const studentID = student.ID ?? student.id;
-
-                if (!studentID) {
-                    throw new Error(
-                        "Хонанда сабт шуд, аммо ID-и ӯ аз сервер гирифта нашуд."
-                    );
-                }
-
-
-                // ҚАДАМИ 2: Дохил кардани хонанда ба гурӯҳ
-
-//const studentID = student.ID ?? student.id;
-
-if (!studentID) {
-    throw new Error("ID-и хонанда ёфт нашуд");
-}
-
-const enrollResponse = await fetch("/students/enroll", {
-    method: "POST",
-    headers: {
-        "Content-Type": "application/json"
-    },
-    credentials: "same-origin",
-    body: JSON.stringify({
-        student_id: Number(studentID),
-        group_id: groupID,
-        book_fee: bookFee
-    })
-});
-                // Ҳар ду амалиёт муваффақ шуданд
-
-                studentForm.reset();
-
-                if (message) {
-                    message.textContent =
-                        "Хонанда сабт ва ба гурӯҳ дохил карда шуд!";
-                }
-
-                alert(
-                    "Хонанда бомуваффақият сабт ва ба гурӯҳ дохил карда шуд!"
-                );
-
-                await loadStudents();
-                await loadDashboard();
-
-            } catch (error) {
-                console.error("Хатои сабти хонанда:", error);
-
-                if (message) {
-                    message.textContent = "Хато: " + error.message;
-                }
+            if (!studentID) {
+                throw new Error("ID-и хонанда аз сервер гирифта нашуд.");
             }
-        });
-    }
+
+            // ҚАДАМИ 2: Дохил кардан ба гурӯҳ
+            const enrollResponse = await fetch("/students/enroll", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                credentials: "same-origin",
+                body: JSON.stringify({
+                    student_id: Number(studentID),
+                    group_id: groupID,
+                    monthly_price: monthlyPrice,
+                    book_fee: bookFee,
+                    joined_at: joinedAt
+                })
+            });
+
+            if (!enrollResponse.ok) {
+                throw new Error(await enrollResponse.text());
+            }
+
+            studentForm.reset();
+
+            // Боз гузоштани санаи имрӯз
+            if (joinedAtInput) {
+                const today = new Date();
+                joinedAtInput.value = new Date(
+                    today.getTime() - today.getTimezoneOffset() * 60000
+                ).toISOString().split("T")[0];
+            }
+
+            message.textContent =
+                "Хонанда сабт ва ба гурӯҳ дохил карда шуд!";
+
+            alert("Хонанда бомуваффақият сабт шуд!");
+
+            await loadStudents();
+            await loadDashboard();
+
+        } catch (error) {
+            console.error("Хатои сабти хонанда:", error);
+            message.textContent = "Хато: " + error.message;
+        }
+    });
+}
 
 
     // ======================================
     // БА ГУРӮҲИ ДИГАР ДОХИЛ КАРДАНИ ХОНАНДА
     // ======================================
 
-    const enrollForm = document.getElementById("enrollStudentForm");
+    
+const enrollForm = document.getElementById("enrollStudentForm");
 
-    if (enrollForm) {
-        enrollForm.addEventListener("submit", async function(e) {
-            e.preventDefault();
+if (enrollForm) {
+    const joinedAtInput = document.getElementById("enrollJoinedAt");
 
-            const message = document.getElementById("enrollMessage");
+    // Санаи имрӯз ҳамчун пешфарз
+    if (joinedAtInput && !joinedAtInput.value) {
+        const today = new Date();
+        const localDate = new Date(
+            today.getTime() - today.getTimezoneOffset() * 60000
+        ).toISOString().split("T")[0];
 
-            const studentSelect = document.getElementById("enrollStudent");
-            const groupSelect = document.getElementById("enrollGroup");
+        joinedAtInput.value = localDate;
+    }
 
-            const data = {
-                student_id: Number(studentSelect?.value),
-                group_id: Number(groupSelect?.value)
-            };
+    enrollForm.addEventListener("submit", async function(e) {
+        e.preventDefault();
 
-            if (!data.student_id || !data.group_id) {
-                if (message) {
-                    message.textContent =
-                        "Хонанда ва гурӯҳро интихоб кунед!";
-                }
+        const message = document.getElementById("enrollMessage");
+
+        const studentID = Number(
+            document.getElementById("enrollStudent")?.value
+        );
+
+        const groupID = Number(
+            document.getElementById("enrollGroup")?.value
+        );
+
+        const monthlyPrice = Number(
+            document.getElementById("enrollMonthlyPrice")?.value
+        );
+
+        const bookFee = Number(
+            document.getElementById("enrollBookFee")?.value || 0
+        );
+
+        const joinedAt = document.getElementById("enrollJoinedAt")?.value;
+
+        if (!studentID || !groupID) {
+            message.textContent = "Хонанда ва гурӯҳро интихоб кунед!";
+            return;
+        }
+
+        if (!Number.isFinite(monthlyPrice) || monthlyPrice < 0 ||
+            !Number.isFinite(bookFee) || bookFee < 0) {
+            message.textContent = "Нархҳо нодуруст мебошанд!";
+            return;
+        }
+
+        if (!joinedAt) {
+            message.textContent = "Санаи дохилшавиро интихоб кунед!";
+            return;
+        }
+
+        const data = {
+            student_id: studentID,
+            group_id: groupID,
+            monthly_price: monthlyPrice,
+            book_fee: bookFee,
+            joined_at: joinedAt
+        };
+
+        message.textContent = "Илова шуда истодааст...";
+
+        try {
+            const response = await fetch("/students/enroll", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                credentials: "same-origin",
+                body: JSON.stringify(data)
+            });
+
+            const result = await response.text();
+
+            if (!response.ok) {
+                message.textContent = "Хато: " + result;
                 return;
             }
 
-            if (message) {
-                message.textContent = "Илова шуда истодааст...";
+            message.textContent =
+                "Хонанда ба гурӯҳ дохил карда шуд!";
+
+            enrollForm.reset();
+
+            // Пас аз reset санаи имрӯзро барқарор мекунем
+            if (joinedAtInput) {
+                const today = new Date();
+                joinedAtInput.value = new Date(
+                    today.getTime() - today.getTimezoneOffset() * 60000
+                ).toISOString().split("T")[0];
             }
 
-            try {
-                const response = await fetch("/students/enroll", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    credentials: "same-origin",
-                    body: JSON.stringify(data)
-                });
+            await loadStudents();
+            await loadDashboard();
 
-                const result = await response.text();
+        } catch (error) {
+            console.error("Хатои дохилкунӣ:", error);
+            message.textContent = "Хатои пайвастшавӣ бо сервер!";
+        }
+    });
+}
 
-                if (!response.ok) {
-                    if (message) message.textContent = "Хато: " + result;
-                    return;
-                }
-
-                if (message) {
-                    message.textContent =
-                        "Хонанда ба гурӯҳ дохил карда шуд!";
-                }
-
-                await loadStudents();
-                await loadDashboard();
-
-            } catch (error) {
-                console.error("Хатои дохилкунӣ:", error);
-
-                if (message) {
-                    message.textContent =
-                        "Хатои пайвастшавӣ бо сервер!";
-                }
-            }
-        });
-    }
 
     // Dashboard ҳангоми оғози барнома
     loadDashboard();
@@ -712,8 +771,41 @@ function closeDashboardDetails() {
 // ==========================================
 
 
+
 async function loadGroups() {
     const container = document.getElementById("group-list");
+    const searchInput = document.getElementById("groupSearchInput");
+    const searchBtn = document.getElementById("groupSearchBtn");
+    const clearBtn = document.getElementById("groupSearchClearBtn");
+
+    if (!container) return;
+
+    // Пайваст кардани тугмаи ҷустуҷӯ
+    if (searchBtn) {
+        searchBtn.onclick = () => loadGroups();
+    }
+
+    // Пайваст кардани тугмаи тоза кардан
+    if (clearBtn) {
+        clearBtn.onclick = () => {
+            if (searchInput) searchInput.value = "";
+            loadGroups();
+        };
+    }
+
+    // Ҷустуҷӯ бо Enter
+    if (searchInput) {
+    searchInput.oninput = () => {
+        loadGroups();
+    };
+
+    searchInput.onkeydown = (event) => {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            loadGroups();
+        }
+    };
+}
 
     try {
         const response = await fetch("/groups/list", {
@@ -721,21 +813,32 @@ async function loadGroups() {
         });
 
         if (!response.ok) {
-            const error = await response.text();
-            container.textContent = "Хато: " + error;
-            return;
+            throw new Error(await response.text());
         }
 
         const groups = await response.json();
 
         fillGroupSelect(groups);
 
-        if (!container) return;
+        const searchText = searchInput
+            ? searchInput.value.trim().toLowerCase()
+            : "";
+
+        const filteredGroups = groups.filter(group => {
+            const name = String(
+                group.name ?? group.Name ?? ""
+            ).toLowerCase();
+
+            return name.includes(searchText);
+        });
 
         container.innerHTML = "";
 
-        if (!groups || groups.length === 0) {
-            container.textContent = "Ҳоло гурӯҳ вуҷуд надорад.";
+        if (filteredGroups.length === 0) {
+            container.textContent = searchText
+                ? "Гурӯҳи мувофиқ ёфт нашуд."
+                : "Ҳоло гурӯҳ вуҷуд надорад.";
+
             await loadDashboard();
             return;
         }
@@ -756,7 +859,7 @@ async function loadGroups() {
 
         const tbody = document.createElement("tbody");
 
-        groups.forEach(group => {
+        filteredGroups.forEach(group => {
             const tr = document.createElement("tr");
 
             const name = group.name ?? group.Name;
@@ -771,7 +874,6 @@ async function loadGroups() {
             link.type = "button";
             link.textContent = name;
             link.style.cursor = "pointer";
-
             link.onclick = () => openGroupStudents(groupID, name);
 
             nameCell.appendChild(link);
@@ -901,141 +1003,51 @@ function closeGroupStudents() {
 // РӮЙХАТИ ХОНАНДАГОН
 // ==========================================
 
+
 async function loadStudents() {
     const tbody = document.getElementById("studentsTable");
 
     try {
         const [studentsResponse, groupsResponse] = await Promise.all([
-            fetch("/students/list", {
-                credentials: "same-origin"
-            }),
-
-            fetch("/groups/list", {
-                credentials: "same-origin"
-            })
+            fetch("/students/list", { credentials: "same-origin" }),
+            fetch("/groups/list", { credentials: "same-origin" })
         ]);
 
         if (!studentsResponse.ok) {
-            throw new Error(
-                "Хатои гирифтани хонандагон: " +
-                await studentsResponse.text()
-            );
+            throw new Error(await studentsResponse.text());
         }
 
         if (!groupsResponse.ok) {
-            throw new Error(
-                "Хатои гирифтани гурӯҳҳо: " +
-                await groupsResponse.text()
-            );
+            throw new Error(await groupsResponse.text());
         }
 
-        const students = await studentsResponse.json();
+        allStudents = await studentsResponse.json();
         const groups = await groupsResponse.json();
 
-        fillStudentSelect(students);
+        fillStudentSelect(allStudents);
         fillGroupSelect(groups);
 
-        if (!tbody) {
-            await loadDashboard();
-            return;
+        // Пур кардани филтри гурӯҳҳо
+        const groupFilter = document.getElementById("studentGroupFilter");
+
+        if (groupFilter) {
+            const selectedGroup = groupFilter.value;
+
+            groupFilter.innerHTML =
+                '<option value="">Ҳамаи гурӯҳҳо</option>';
+
+            groups.forEach(group => {
+                const option = document.createElement("option");
+                option.value = group.ID ?? group.id;
+                option.textContent = group.name ?? group.Name ?? "";
+                groupFilter.appendChild(option);
+            });
+
+            groupFilter.value = selectedGroup;
         }
 
-        tbody.innerHTML = "";
-
-        if (!students || students.length === 0) {
-            const tr = document.createElement("tr");
-            const td = document.createElement("td");
-
-            td.colSpan = 5;
-            td.textContent = "Ҳоло хонанда вуҷуд надорад.";
-
-            tr.appendChild(td);
-            tbody.appendChild(tr);
-
-            await loadDashboard();
-            return;
-        }
-
-        students.forEach(student => {
-            const tr = document.createElement("tr");
-
-            const studentId = student.ID ?? student.id;
-            const fullName = student.full_name ?? student.FullName ?? "";
-            const phone = student.phone ?? student.Phone ?? "";
-            const studentGroups = student.groups ?? student.Groups ?? [];
-
-            // ID
-            const idCell = document.createElement("td");
-            idCell.textContent = studentId;
-            tr.appendChild(idCell);
-
-            // Ному насаб
-            const nameCell = document.createElement("td");
-
-const nameButton = document.createElement("button");
-console.log("Тугмаи хонанда сохта шуд:", fullName);
-nameButton.type = "button";
-nameButton.textContent = fullName;
-nameButton.style.background = "transparent";
-nameButton.style.border = "none";
-nameButton.style.color = "#2563eb";
-nameButton.style.cursor = "pointer";
-nameButton.style.fontWeight = "bold";
-
-nameButton.onclick = function () {
-    openStudentDetails(studentId);
-};
-
-nameCell.appendChild(nameButton);
-tr.appendChild(nameCell);
-            // Телефон
-            const phoneCell = document.createElement("td");
-            phoneCell.textContent = phone;
-            tr.appendChild(phoneCell);
-
-            // Гурӯҳҳо
-            const groupsCell = document.createElement("td");
-
-            if (!studentGroups || studentGroups.length === 0) {
-                groupsCell.textContent = "Ба гурӯҳ дохил нашудааст";
-            } else {
-                studentGroups.forEach(group => {
-                    const groupId = group.ID ?? group.id;
-                    const groupName = group.name ?? group.Name ?? "";
-
-                    const groupBox = document.createElement("div");
-                    groupBox.style.marginBottom = "6px";
-
-                    const groupText = document.createElement("span");
-                    groupText.textContent = groupName + " ";
-
-                    const removeButton = document.createElement("button");
-
-                    removeButton.type = "button";
-                    removeButton.textContent = "Хориҷ кардан";
-                    removeButton.style.background = "#dc2626";
-                    removeButton.style.color = "white";
-
-                    removeButton.onclick = function() {
-                        removeStudentFromGroup(studentId, groupId);
-                    };
-
-                    groupBox.appendChild(groupText);
-                    groupBox.appendChild(removeButton);
-
-                    groupsCell.appendChild(groupBox);
-                });
-            }
-
-            tr.appendChild(groupsCell);
-
-            // Амалҳо
-            const actionCell = document.createElement("td");
-            actionCell.textContent = "—";
-            tr.appendChild(actionCell);
-
-            tbody.appendChild(tr);
-        });
+        currentStudentPage = 1;
+        renderStudentsTable();
 
         await loadDashboard();
 
@@ -1057,6 +1069,210 @@ tr.appendChild(nameCell);
     }
 }
 
+
+// Намоиши рӯйхати хонандагон
+function renderStudentsTable() {
+    const tbody = document.getElementById("studentsTable");
+    const pagination = document.getElementById("studentsPagination");
+
+    if (!tbody) return;
+
+    const searchText =
+        document.getElementById("studentSearch")?.value
+            .trim()
+            .toLowerCase() || "";
+
+    const selectedGroup =
+        document.getElementById("studentGroupFilter")?.value || "";
+
+    const pageSizeValue =
+        document.getElementById("studentPageSize")?.value || "20";
+
+    // Ҷустуҷӯ ва филтр
+    const filteredStudents = allStudents.filter(student => {
+        const fullName =
+            student.full_name ?? student.FullName ?? "";
+
+        const phone =
+            student.phone ?? student.Phone ?? "";
+
+        const studentGroups =
+            student.groups ?? student.Groups ?? [];
+
+        const matchesSearch =
+            fullName.toLowerCase().includes(searchText) ||
+            phone.toLowerCase().includes(searchText);
+
+        const matchesGroup =
+            !selectedGroup ||
+            studentGroups.some(group =>
+                String(group.ID ?? group.id) === selectedGroup
+            );
+
+        return matchesSearch && matchesGroup;
+    });
+
+    // Андозаи саҳифа
+    const pageSize = pageSizeValue === "all"
+        ? Math.max(filteredStudents.length, 1)
+        : Number(pageSizeValue);
+
+    const totalPages = Math.max(
+        1,
+        Math.ceil(filteredStudents.length / pageSize)
+    );
+
+    if (currentStudentPage > totalPages) {
+        currentStudentPage = totalPages;
+    }
+
+    const startIndex = (currentStudentPage - 1) * pageSize;
+
+    const visibleStudents = filteredStudents.slice(
+        startIndex,
+        startIndex + pageSize
+    );
+
+    tbody.innerHTML = "";
+
+    if (filteredStudents.length === 0) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+
+        td.colSpan = 5;
+        td.textContent = "Хонанда ёфт нашуд.";
+
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+    }
+
+    visibleStudents.forEach(student => {
+        const tr = document.createElement("tr");
+
+        const studentId = student.ID ?? student.id;
+        const fullName = student.full_name ?? student.FullName ?? "";
+        const phone = student.phone ?? student.Phone ?? "";
+        const studentGroups = student.groups ?? student.Groups ?? [];
+
+        // ID
+        const idCell = document.createElement("td");
+        idCell.textContent = studentId;
+        tr.appendChild(idCell);
+
+        // Ному насаб
+        const nameCell = document.createElement("td");
+        const nameButton = document.createElement("button");
+
+        nameButton.type = "button";
+        nameButton.textContent = fullName;
+        nameButton.style.background = "transparent";
+        nameButton.style.border = "none";
+        nameButton.style.color = "#2563eb";
+        nameButton.style.cursor = "pointer";
+        nameButton.style.fontWeight = "bold";
+
+        nameButton.onclick = function () {
+            openStudentDetails(studentId);
+        };
+
+        nameCell.appendChild(nameButton);
+        tr.appendChild(nameCell);
+
+        // Телефон
+        const phoneCell = document.createElement("td");
+        phoneCell.textContent = phone;
+        tr.appendChild(phoneCell);
+
+        // Гурӯҳҳо
+        const groupsCell = document.createElement("td");
+
+        if (!studentGroups || studentGroups.length === 0) {
+            groupsCell.textContent = "Ба гурӯҳ дохил нашудааст";
+        } else {
+            studentGroups.forEach(group => {
+                const groupId = group.ID ?? group.id;
+                const groupName = group.name ?? group.Name ?? "";
+
+                const groupBox = document.createElement("div");
+                groupBox.style.marginBottom = "6px";
+
+                const groupText = document.createElement("span");
+                groupText.textContent = groupName + " ";
+
+                const removeButton = document.createElement("button");
+                removeButton.type = "button";
+                removeButton.textContent = "Хориҷ кардан";
+                removeButton.style.background = "#dc2626";
+                removeButton.style.color = "white";
+
+                removeButton.onclick = function () {
+                    removeStudentFromGroup(studentId, groupId);
+                };
+
+                groupBox.appendChild(groupText);
+                groupBox.appendChild(removeButton);
+                groupsCell.appendChild(groupBox);
+            });
+        }
+
+        tr.appendChild(groupsCell);
+
+        // Амалҳо
+        const actionCell = document.createElement("td");
+        actionCell.textContent = "—";
+        tr.appendChild(actionCell);
+
+        tbody.appendChild(tr);
+    });
+
+    // Саҳифабандӣ
+    if (pagination) {
+        pagination.innerHTML = "";
+
+        const info = document.createElement("span");
+        info.textContent =
+            `Ҳамагӣ: ${filteredStudents.length} | ` +
+            `Саҳифа: ${currentStudentPage} аз ${totalPages}`;
+
+        pagination.appendChild(info);
+
+        if (pageSizeValue !== "all" && totalPages > 1) {
+            const previousButton = document.createElement("button");
+            previousButton.type = "button";
+            previousButton.textContent = "← Пешина";
+            previousButton.disabled = currentStudentPage === 1;
+
+            previousButton.onclick = function () {
+                currentStudentPage--;
+                renderStudentsTable();
+            };
+
+            const nextButton = document.createElement("button");
+            nextButton.type = "button";
+            nextButton.textContent = "Баъдӣ →";
+            previousButton.style.color = "#000000";
+previousButton.style.backgroundColor = "#ffffff";
+previousButton.style.fontSize = "14px";
+previousButton.style.visibility = "visible";
+
+nextButton.style.color = "#000000";
+nextButton.style.backgroundColor = "#ffffff";
+nextButton.style.fontSize = "14px";
+nextButton.style.visibility = "visible";
+            nextButton.disabled = currentStudentPage === totalPages;
+
+            nextButton.onclick = function () {
+                currentStudentPage++;
+                renderStudentsTable();
+            };
+
+            pagination.appendChild(previousButton);
+            pagination.appendChild(nextButton);
+        }
+    }
+}
+
+
 function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({
         "&": "&amp;",
@@ -1068,6 +1284,7 @@ function escapeHTML(value) {
 }
 
 
+
 async function openStudentDetails(studentId) {
     const modal = document.getElementById("studentDetailsModal");
     const content = document.getElementById("studentDetailsContent");
@@ -1076,6 +1293,7 @@ async function openStudentDetails(studentId) {
     content.innerHTML = "Маълумот бор шуда истодааст...";
 
     try {
+        // Маълумоти хонанда
         const response = await fetch(
             `/students/details?student_id=${studentId}`,
             { credentials: "same-origin" }
@@ -1086,12 +1304,33 @@ async function openStudentDetails(studentId) {
         }
 
         const data = await response.json();
-
         const student = data.student;
+
+        // Китобҳои хонанда
+        const booksResponse = await fetch(
+            `/students/books/list?student_id=${studentId}`,
+            { credentials: "same-origin" }
+        );
+
+        if (!booksResponse.ok) {
+            throw new Error(await booksResponse.text());
+        }
+
+        const booksData = await booksResponse.json();
+        const books = booksData.books || [];
 
         const groupsHTML = (data.groups || []).map(group => `
             <tr>
-                <td>${escapeHTML(group.group_name)}</td>
+                <td>
+    ${escapeHTML(group.group_name)}
+    <br>
+    <small>
+        Санаи дохилшавӣ:
+        ${group.joined_at
+            ? escapeHTML(new Date(group.joined_at).toLocaleDateString("tg-TJ"))
+            : "—"}
+    </small>
+</td>
                 <td>${group.monthly_total} сомонӣ</td>
                 <td>${group.paid_this_month} сомонӣ</td>
                 <td>${group.remaining_this_month} сомонӣ</td>
@@ -1106,14 +1345,44 @@ async function openStudentDetails(studentId) {
             </tr>
         `).join("");
 
+      
+const booksHTML = books.map(book => `
+    <tr>
+        <td>${escapeHTML(book.book_name)}</td>
+        <td>${escapeHTML(book.level || "—")}</td>
+        <td>${Number(book.price).toFixed(2)}</td>
+        <td>${Number(book.paid).toFixed(2)}</td>
+        <td>${(Number(book.price) - Number(book.paid)).toFixed(2)}</td>
+        <td>${escapeHTML(new Date(book.taken_at).toLocaleDateString("tg-TJ"))}</td>
+        <td>
+            <button type="button" onclick="editStudentBook(${book.ID}, ${studentId})">
+                Таҳрир кардан
+            </button>
+
+            <button type="button" onclick="deleteStudentBook(${book.ID}, ${studentId})">
+                Нест кардан
+            </button>
+        </td>
+    </tr>
+`).join("");
+
+
+        const bookOptions = books
+            .filter(book => Number(book.price) > Number(book.paid))
+            .map(book => `
+                <option value="${book.ID}">
+                    ${escapeHTML(book.book_name)} — қарз: ${(Number(book.price) - Number(book.paid)).toFixed(2)} сомонӣ
+                </option>
+            `).join("");
+
         content.innerHTML = `
             <h3>Маълумоти шахсӣ</h3>
             <p><b>Ном:</b> ${escapeHTML(student.full_name)}</p>
-            <p><b>Телефон:</b> ${escapeHTML(student.phone)}</p>
+            <p><b>Телефон:</b> ${escapeHTML(student.phone || "—")}</p>
 
             <hr>
 
-            <h3>Гурӯҳҳо ва қарзҳо</h3>
+            <h3>Гурӯҳҳо ва қарзҳои таҳсил</h3>
             <table>
                 <thead>
                     <tr>
@@ -1130,13 +1399,13 @@ async function openStudentDetails(studentId) {
 
             <hr>
 
-            <h3>Ҳисоби умумӣ</h3>
+            <h3>Ҳисоби умумии таҳсил</h3>
             <p><b>Бақияи маблағ:</b> ${data.balance} сомонӣ</p>
             <p><b>Пардохтҳои сабтшуда:</b> ${data.total_paid} сомонӣ</p>
 
             <hr>
 
-            <h3>Таърихи пардохтҳо</h3>
+            <h3>Таърихи пардохтҳои таҳсил</h3>
             <table>
                 <thead>
                     <tr>
@@ -1149,14 +1418,255 @@ async function openStudentDetails(studentId) {
                     ${paymentsHTML || "<tr><td colspan='3'>Пардохт нест</td></tr>"}
                 </tbody>
             </table>
+
+            <hr>
+
+            <h3>Китобҳои хонанда</h3>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Номи китоб</th>
+                        <th>Сатҳ</th>
+                        <th>Нарх</th>
+                        <th>Пардохт</th>
+                        <th>Қарз</th>
+                        <th>Сана</th>
+                        <th>Амалҳо</th>
+                    </tr>
+                </thead>
+                <tbody>
+                   ${booksHTML || "<tr><td colspan='7'>Китоб илова нашудааст</td></tr>"}
+                </tbody>
+            </table>
+
+            <p><b>Ҳамагӣ нархи китобҳо:</b> ${Number(booksData.total_price || 0).toFixed(2)} сомонӣ</p>
+            <p><b>Пардохти китобҳо:</b> ${Number(booksData.total_paid || 0).toFixed(2)} сомонӣ</p>
+            <p><b>Қарзи китобҳо:</b> ${Number(booksData.total_debt || 0).toFixed(2)} сомонӣ</p>
+
+            <hr>
+
+            <h3>Илова кардани китоби нав</h3>
+
+            <form id="addStudentBookForm">
+                <label>Номи китоб</label>
+                <input type="text" id="newBookName" required>
+
+                <label>Сатҳ</label>
+                <input type="text" id="newBookLevel" placeholder="Масалан: Starter 2">
+
+                <label>Нарх (сомонӣ)</label>
+                <input type="number" id="newBookPrice" min="0" step="0.01" required>
+
+                <label>Санаи гирифтани китоб</label>
+                <input type="date" id="newBookDate" required>
+
+                <button type="submit">Илова кардани китоб</button>
+                <p id="addBookMessage"></p>
+            </form>
+
+            <hr>
+
+            <h3>Пардохти китоб</h3>
+
+            <form id="payStudentBookForm">
+                <label>Интихоби китоб</label>
+                <select id="payBookSelect" required>
+                    <option value="">Китобро интихоб кунед</option>
+                    ${bookOptions}
+                </select>
+
+                <label>Маблағи пардохт (сомонӣ)</label>
+                <input type="number" id="bookPaymentAmount"
+                       min="0.01" step="0.01" required>
+
+                <button type="submit" ${bookOptions ? "" : "disabled"}>
+                    Сабти пардохт
+                </button>
+
+                <p id="bookPaymentMessage"></p>
+            </form>
         `;
 
+        // Санаи имрӯза
+        const today = new Date();
+        document.getElementById("newBookDate").value =
+            `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+
+        // Сабти китоби нав
+        document.getElementById("addStudentBookForm")
+            .addEventListener("submit", async function(e) {
+                e.preventDefault();
+
+                const message = document.getElementById("addBookMessage");
+
+                const bookData = {
+                    student_id: studentId,
+                    book_name: document.getElementById("newBookName").value.trim(),
+                    level: document.getElementById("newBookLevel").value.trim(),
+                    price: Number(document.getElementById("newBookPrice").value),
+                    taken_at: document.getElementById("newBookDate").value
+                };
+
+                try {
+                    const result = await fetch("/students/books/add", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        credentials: "same-origin",
+                        body: JSON.stringify(bookData)
+                    });
+
+                    if (!result.ok) {
+                        throw new Error(await result.text());
+                    }
+
+                    await openStudentDetails(studentId);
+                } catch (error) {
+                    message.textContent = "Хато: " + error.message;
+                }
+            });
+
+        // Сабти пардохти китоб
+        document.getElementById("payStudentBookForm")
+            .addEventListener("submit", async function(e) {
+                e.preventDefault();
+
+                const message = document.getElementById("bookPaymentMessage");
+
+                const paymentData = {
+                    student_id: studentId,
+                    student_book_id: Number(document.getElementById("payBookSelect").value),
+                    amount: Number(document.getElementById("bookPaymentAmount").value)
+                };
+
+                try {
+                    const result = await fetch("/students/books/pay", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        credentials: "same-origin",
+                        body: JSON.stringify(paymentData)
+                    });
+
+                    if (!result.ok) {
+                        throw new Error(await result.text());
+                    }
+
+                    await openStudentDetails(studentId);
+                } catch (error) {
+                    message.textContent = "Хато: " + error.message;
+                }
+            });
+
     } catch (error) {
-        console.error(error);
+        console.error("Хатои профили хонанда:", error);
         content.textContent = "Хато: " + error.message;
     }
 }
 
+
+async function editStudentBook(bookId, studentId) {
+    console.log("EDIT CLICKED:", bookId, studentId);
+
+    try {
+        const response = await fetch(`/students/books/list?student_id=${studentId}`, {
+            credentials: "same-origin"
+        });
+
+        if (!response.ok) {
+            alert("Хатои гирифтани маълумоти китоб");
+            return;
+        }
+
+        const data = await response.json();
+
+        console.log("BOOKS RESPONSE:", data);
+
+        const books = Array.isArray(data)
+            ? data
+            : data.books || data.data || data.items || [];
+
+        const book = books.find(item =>
+            Number(item.ID ?? item.id) === Number(bookId)
+        );
+
+        if (!book) {
+            alert("Китоб ёфт нашуд");
+            return;
+        }
+
+        const bookName = prompt("Номи китоб:", book.book_name);
+        if (bookName === null || bookName.trim() === "") return;
+
+        const level = prompt("Сатҳи китоб:", book.level || "");
+        if (level === null) return;
+
+        const price = prompt("Нархи китоб:", book.price);
+        if (price === null || price.trim() === "" ||
+            isNaN(Number(price)) || Number(price) < 0) {
+            alert("Нарх нодуруст аст");
+            return;
+        }
+
+        const takenAt = new Date(book.taken_at).toISOString().slice(0, 10);
+
+        const updateResponse = await fetch("/students/books/update", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "same-origin",
+            body: JSON.stringify({
+                id: bookId,
+                student_id: studentId,
+                book_name: bookName.trim(),
+                level: level.trim(),
+                price: Number(price),
+                taken_at: takenAt
+            })
+        });
+
+        if (!updateResponse.ok) {
+            alert("Хатои таҳрири китоб: " + await updateResponse.text());
+            return;
+        }
+
+        alert("Маълумоти китоб тағйир дода шуд");
+        await openStudentDetails(studentId);
+
+    } catch (error) {
+        console.error("EDIT BOOK ERROR:", error);
+        alert("Хатогӣ: " + error.message);
+    }
+}
+
+async function deleteStudentBook(bookId, studentId) {
+    if (!confirm("Оё мехоҳед ин китобро нест кунед?")) {
+        return;
+    }
+
+    try {
+        console.log("Book ID:", bookId);
+console.log("Student ID:", studentId);
+        const response = await fetch("/students/books/delete", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            credentials: "same-origin",
+            body: JSON.stringify({
+                id: bookId,
+                student_id: studentId
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error(await response.text());
+        }
+
+        await openStudentDetails(studentId);
+
+    } catch (error) {
+        alert("Хатои нест кардани китоб: " + error.message);
+    }
+}
 function closeStudentDetails() {
     document.getElementById("studentDetailsModal").style.display = "none";
 }
@@ -1641,36 +2151,69 @@ if (paymentForm) {
 // РӮЙХАТИ ҚАРЗДОРОН
 // ==========================================
 
+
+
 async function loadDebtors() {
     const tbody = document.getElementById("debtorsTable");
     const message = document.getElementById("debtorsMessage");
 
     if (!tbody) return;
 
+    const mode = document.getElementById("debtorMode");
     const month = document.getElementById("debtorMonth");
     const year = document.getElementById("debtorYear");
+    const date = document.getElementById("debtorDate");
+
+    const monthField = document.getElementById("debtorMonthField");
+    const yearField = document.getElementById("debtorYearField");
+    const dateField = document.getElementById("debtorDateField");
 
     const now = new Date();
 
-    if (month && !month.value) {
-        month.value = now.getMonth() + 1;
+    if (month && !month.value) month.value = now.getMonth() + 1;
+    if (year && !year.value) year.value = now.getFullYear();
+
+    const selectedMode = mode ? mode.value : "month";
+
+    // Намоиш ё пинҳон кардани филтрҳо
+    if (monthField) {
+        monthField.style.display =
+            selectedMode === "month" ? "" : "none";
     }
 
-    if (year && !year.value) {
-        year.value = now.getFullYear();
+    if (yearField) {
+        yearField.style.display =
+            selectedMode === "month" ? "" : "none";
     }
 
-    const selectedMonth = month.value;
-    const selectedYear = year.value;
+    if (dateField) {
+        dateField.style.display =
+            selectedMode === "date" ? "" : "none";
+    }
+
+    let url = "/payments/debtors?";
+
+    if (selectedMode === "date") {
+        if (!date || !date.value) {
+            if (message) {
+                message.textContent = "Лутфан сана интихоб кунед.";
+            }
+            return;
+        }
+
+        url += `mode=date&date=${encodeURIComponent(date.value)}`;
+
+    } else {
+        url += `mode=month&month=${month.value}&year=${year.value}`;
+    }
 
     tbody.innerHTML =
-        '<tr><td colspan="7">Бор карда мешавад...</td></tr>';
+        '<tr><td colspan="8">Бор карда мешавад...</td></tr>';
 
     try {
-        const response = await fetch(
-            `/payments/debtors?month=${selectedMonth}&year=${selectedYear}`,
-            { credentials: "same-origin" }
-        );
+        const response = await fetch(url, {
+            credentials: "same-origin"
+        });
 
         if (!response.ok) {
             throw new Error(await response.text());
@@ -1682,7 +2225,7 @@ async function loadDebtors() {
 
         if (!Array.isArray(debtors) || debtors.length === 0) {
             tbody.innerHTML =
-                '<tr><td colspan="7">Қарздор нест.</td></tr>';
+                '<tr><td colspan="8">Қарздор нест.</td></tr>';
 
             if (message) message.textContent = "";
             return;
@@ -1696,14 +2239,15 @@ async function loadDebtors() {
                 debtor.full_name,
                 debtor.phone,
                 debtor.group_name,
-                debtor.total,
-                debtor.paid,
-                debtor.remaining
+                Number(debtor.total || 0).toFixed(2),
+                Number(debtor.paid || 0).toFixed(2),
+                Number(debtor.remaining || 0).toFixed(2),
+                debtor.months || "—"
             ];
 
             values.forEach(value => {
                 const cell = document.createElement("td");
-                cell.textContent = value ?? "";
+                cell.textContent = value;
                 row.appendChild(cell);
             });
 
@@ -1719,12 +2263,23 @@ async function loadDebtors() {
         console.error("Хатои қарздорон:", error);
 
         tbody.innerHTML =
-            '<tr><td colspan="7">Хато: ' +
+            '<tr><td colspan="8">Хато: ' +
             error.message +
             '</td></tr>';
     }
 }
+document.getElementById("debtorMode")?.addEventListener("change", function () {
+    const isDateMode = this.value === "date";
 
+    document.getElementById("debtorMonthField").style.display =
+        isDateMode ? "none" : "";
+
+    document.getElementById("debtorYearField").style.display =
+        isDateMode ? "none" : "";
+
+    document.getElementById("debtorDateField").style.display =
+        isDateMode ? "" : "none";
+});
 // ==========================================
 // ОҒОЗИ БАРНОМА
 // ==========================================
@@ -1810,5 +2365,188 @@ if (document.readyState === "loading") {
 } else {
     initCenterSettings();
 }
+window.logout = async function () {
+    if (!confirm("Оё мехоҳед аз барнома бароед?")) return;
 
+    try {
+        const response = await fetch("/logout", {
+            method: "POST",
+            credentials: "same-origin"
+        });
 
+        if (response.ok) {
+            window.location.replace("/login");
+        } else {
+            alert("Хатогӣ ҳангоми баромадан!");
+        }
+    } catch (error) {
+        console.error(error);
+        alert("Бо сервер пайваст шуда натавонист!");
+    }
+};
+
+document.getElementById("excelPreviewForm")?.addEventListener("submit", async function (e) {
+    e.preventDefault();
+
+    const fileInput = document.getElementById("excelFile");
+    const message = document.getElementById("excelPreviewMessage");
+    const result = document.getElementById("excelPreviewResult");
+
+    if (!fileInput.files.length) {
+        alert("Лутфан файли Excel-ро интихоб кунед");
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append("file", fileInput.files[0]);
+
+    message.textContent = "Файл санҷида шуда истодааст...";
+    result.style.display = "none";
+
+    try {
+        const response = await fetch("/students/excel/preview", {
+            method: "POST",
+            body: formData,
+            credentials: "same-origin"
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Хатои хондани файл");
+        }
+
+        document.getElementById("excelStudentCount").textContent =
+            data.students.length;
+
+        document.getElementById("excelErrorCount").textContent =
+            data.errors.length;
+
+        const table = document.getElementById("excelPreviewTable");
+        table.innerHTML = "";
+
+        data.students.forEach(student => {
+            const tr = document.createElement("tr");
+
+            [
+                student.full_name,
+                student.phone,
+                student.group_name,
+                student.course,
+                student.monthly_price,
+                student.book_fee
+            ].forEach(value => {
+                const td = document.createElement("td");
+                td.textContent = value ?? "";
+                tr.appendChild(td);
+            });
+
+            table.appendChild(tr);
+        });
+
+        const errors = document.getElementById("excelErrors");
+        errors.innerHTML = "";
+
+        data.errors.forEach(error => {
+            const p = document.createElement("p");
+            p.textContent = error;
+            p.style.color = "red";
+            errors.appendChild(p);
+        });
+
+       result.style.display = "block";
+
+const importBox = document.getElementById("excelImportBox");
+
+if (data.students.length > 0 && data.errors.length === 0) {
+    importBox.style.display = "block";
+} else {
+    importBox.style.display = "none";
+}
+
+message.textContent = "Санҷиш ба анҷом расид.";
+    } catch (error) {
+        message.textContent = "Хато: " + error.message;
+    }
+});
+document.getElementById("importExcelBtn")?.addEventListener("click", async function () {
+    const fileInput = document.getElementById("excelFile");
+    const message = document.getElementById("excelImportMessage");
+
+    if (!fileInput.files.length) {
+        message.textContent = "Аввал файли Excel-ро интихоб кунед.";
+        return;
+    }
+
+    if (!confirm("Оё мутмаин ҳастед, ки хонандагонро ба база ворид мекунед?")) {
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append("file", fileInput.files[0]);
+
+    message.textContent = "Импорт оғоз шуд...";
+
+    try {
+        const response = await fetch("/students/excel/import", {
+            method: "POST",
+            body: formData,
+            credentials: "same-origin"
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Хатои импорт");
+        }
+
+        message.textContent =
+            `Ворид шуд: ${data.imported}. ` +
+            `Гузаронида шуд: ${data.skipped}. ` +
+            `Гурӯҳҳои нав: ${data.groups_created}.`;
+
+        this.disabled = true;
+
+    } catch (error) {
+        message.textContent = "Хато: " + error.message;
+    }
+});
+document.addEventListener("DOMContentLoaded", function () {
+    const searchInput = document.getElementById("studentSearch");
+    const clearButton = document.getElementById("studentSearchClearBtn");
+    const groupFilter = document.getElementById("studentGroupFilter");
+    const pageSize = document.getElementById("studentPageSize");
+
+    // Ҷустуҷӯи зинда ҳангоми ворид кардани ҳарф
+    if (searchInput) {
+        searchInput.addEventListener("input", function () {
+            currentStudentPage = 1;
+            renderStudentsTable();
+        });
+    }
+
+    // Тоза кардани ҷустуҷӯ
+    if (clearButton) {
+        clearButton.addEventListener("click", function () {
+            searchInput.value = "";
+            currentStudentPage = 1;
+            renderStudentsTable();
+        });
+    }
+
+    // Филтри гурӯҳ
+    if (groupFilter) {
+        groupFilter.addEventListener("change", function () {
+            currentStudentPage = 1;
+            renderStudentsTable();
+        });
+    }
+
+    // Тағйир додани шумораи хонандагон дар саҳифа
+    if (pageSize) {
+        pageSize.addEventListener("change", function () {
+            currentStudentPage = 1;
+            renderStudentsTable();
+        });
+    }
+});

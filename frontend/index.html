@@ -10,7 +10,7 @@
 <body>
 
 <div class="sidebar">
-    <h2>MARKAZ</h2>
+    <h2>Дониш</h2>
     <p class="subtitle" data-t="subtitle">Идоракунии марказ</p>
 
     <button onclick="showPage('home')" data-t="home">🏠 Саҳифаи асосӣ</button>
@@ -20,6 +20,12 @@
     <button onclick="showPage('payments')" data-t="payments">💳 Пардохтҳо</button>
     <button onclick="showPage('settings')" data-t="settings">⚙️ Танзимот</button>
     <button onclick="showPage('users')" data-t="users">👤 Истифодабарандагон</button>
+    <button onclick="fetch('/logout', {method:'POST', credentials:'same-origin'}).then(r => {
+    if (r.ok) window.location.replace('/login');
+    else alert('Хатогӣ ҳангоми баромадан');
+})" class="logout-btn">
+    🚪 Баромадан
+</button>
 </div>
 
 <div class="main">
@@ -106,7 +112,9 @@
                     <option value="Англисӣ">Англисӣ</option>
                     <option value="Русӣ">Русӣ</option>
                     <option value="Математика">Математика</option>
-                    <option value="Go">Go</option>
+                    <option value="Физика">Физика</option>
+                    <option value="Химия">Химия</option>
+                    <option value="Подкурс">Подкурс</option>
                 </select>
 
                 <input type="text" id="groupTeacher"
@@ -128,9 +136,27 @@
 
         <hr>
 
-        <div id="group-list">
-            <p>Бор карда мешавад...</p>
-        </div>
+        <div class="group-search-box">
+
+    <input
+        type="text"
+        id="groupSearchInput"
+        placeholder="Номи гурӯҳро нависед..."
+    >
+
+    <button type="button" id="groupSearchBtn">
+        Ҷустуҷӯ
+    </button>
+
+    <button type="button" id="groupSearchClearBtn">
+        Тоза кардан
+    </button>
+
+</div>
+
+<div id="group-list">
+    <p>Бор карда мешавад...</p>
+</div>
 
         <!-- РӮЙХАТИ ХОНАНДАГОНИ ГУРӮҲ -->
         <div id="groupStudents" style="display:none;">
@@ -169,42 +195,55 @@
 <section id="debtors" class="page debtors-page">
 
     <div class="debtors-header">
-        <h2>📋 Рӯйхати қарздорон</h2>
-        <p>Маълумоти қарзи хонандагон аз рӯйи моҳ ва сол</p>
-    </div>
+    <h2>📋 Рӯйхати қарздорон</h2>
+    <p>Маълумоти қарзи хонандагон аз рӯйи моҳ ё сана</p>
+</div>
 
-    <div class="debtors-filter-card">
-        <div class="filter-box">
+<div class="debtors-filter-card">
+    <div class="filter-box">
 
-            <div class="filter-field">
-                <label for="debtorMonth">Моҳ:</label>
-                <select id="debtorMonth">
-                    <option value="1">Январ</option>
-                    <option value="2">Феврал</option>
-                    <option value="3">Март</option>
-                    <option value="4">Апрел</option>
-                    <option value="5">Май</option>
-                    <option value="6">Июн</option>
-                    <option value="7">Июл</option>
-                    <option value="8">Август</option>
-                    <option value="9">Сентябр</option>
-                    <option value="10">Октябр</option>
-                    <option value="11">Ноябр</option>
-                    <option value="12">Декабр</option>
-                </select>
-            </div>
-
-            <div class="filter-field">
-                <label for="debtorYear">Сол:</label>
-                <input type="number" id="debtorYear" min="2020">
-            </div>
-
-            <button type="button" id="loadDebtorsBtn">
-                Намоиш додан
-            </button>
-
+        <div class="filter-field">
+            <label for="debtorMode">Намуди ҷустуҷӯ:</label>
+            <select id="debtorMode">
+                <option value="month">Аз рӯйи моҳ</option>
+                <option value="date">Аз рӯйи сана</option>
+            </select>
         </div>
+
+        <div class="filter-field" id="debtorMonthField">
+            <label for="debtorMonth">Моҳ:</label>
+            <select id="debtorMonth">
+                <option value="1">Январ</option>
+                <option value="2">Феврал</option>
+                <option value="3">Март</option>
+                <option value="4">Апрел</option>
+                <option value="5">Май</option>
+                <option value="6">Июн</option>
+                <option value="7">Июл</option>
+                <option value="8">Август</option>
+                <option value="9">Сентябр</option>
+                <option value="10">Октябр</option>
+                <option value="11">Ноябр</option>
+                <option value="12">Декабр</option>
+            </select>
+        </div>
+
+        <div class="filter-field" id="debtorYearField">
+            <label for="debtorYear">Сол:</label>
+            <input type="number" id="debtorYear" min="2020">
+        </div>
+
+        <div class="filter-field" id="debtorDateField" style="display: none;">
+            <label for="debtorDate">Сана:</label>
+            <input type="date" id="debtorDate">
+        </div>
+
+        <button type="button" id="loadDebtorsBtn">
+            Намоиш додан
+        </button>
+
     </div>
+</div>
 
     <div class="debtors-table-card">
         <div class="debtors-table-header">
@@ -212,25 +251,28 @@
         </div>
 
         <div class="table-responsive">
-            <table>
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Ному насаб</th>
-                        <th>Телефон</th>
-                        <th>Гурӯҳ</th>
-                        <th>Ҳамагӣ</th>
-                        <th>Пардохтшуда</th>
-                        <th>Қарзи боқимонда</th>
-                    </tr>
-                </thead>
+           
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Ному насаб</th>
+            <th>Телефон</th>
+            <th>Гурӯҳ</th>
+            <th>Ҳамагӣ</th>
+            <th>Пардохтшуда</th>
+            <th>Қарзи боқимонда</th>
+            <th>Қарз аз кадом моҳ</th>
+        </tr>
+    </thead>
 
-                <tbody id="debtorsTable">
-                    <tr>
-                        <td colspan="7">Маълумот ҳоло бор нашудааст.</td>
-                    </tr>
-                </tbody>
-            </table>
+    <tbody id="debtorsTable">
+        <tr>
+            <td colspan="8">Маълумот ҳоло бор нашудааст.</td>
+        </tr>
+    </tbody>
+</table>
+
         </div>
     </div>
 
@@ -241,79 +283,242 @@
     <!-- САҲИФАИ ХОНАНДАГОН -->
     <section id="students" class="page">
 
-        <h3>Бақайдгирии хонандаи нав</h3>
+<hr>
 
-        <form id="createStudentForm">
+<h3>📥 Импорт кардани хонандагон аз Excel</h3>
 
-            <input type="text" id="studentFullName"
-                placeholder="Ному насаби хонанда" required>
+<div class="excel-import-box">
 
-            <input type="text" id="studentPhone"
-                placeholder="Рақами телефон">
+    <p>Аввал шаблони Excel-ро зеркашӣ карда, маълумоти хонандагонро пур кунед.</p>
 
-            <input type="number" id="studentBookFee"
-                placeholder="Пули китоб (сомонӣ)"
-                min="0" value="0">
+    <a href="/students/excel/template"
+       class="btn">
+        📄 Зеркашии шаблони Excel
+    </a>
 
-            <label for="studentGroup">Гурӯҳи хонанда:</label>
+    <hr>
 
-            <select id="studentGroup" required>
-                <option value="">Гурӯҳро интихоб кунед</option>
-            </select>
+    <form id="excelPreviewForm">
 
-            <button type="submit">Сабт кардани хонанда</button>
+        <label for="excelFile">Файли Excel:</label>
 
-        </form>
+        <input
+            type="file"
+            id="excelFile"
+            accept=".xlsx"
+            required
+        >
 
-        <p id="studentMessage"></p>
-
-        <hr>
-
-        <h3>Ба гурӯҳи дигар дохил кардани хонанда</h3>
-
-        <form id="enrollStudentForm">
-
-            <select id="enrollStudent" required>
-                <option value="">Хонандаро интихоб кунед</option>
-            </select>
-
-            <select id="enrollGroup" required>
-                <option value="">Гурӯҳро интихоб кунед</option>
-            </select>
-
-            <button type="submit">Ба гурӯҳ дохил кардан</button>
-
-        </form>
-
-        <p id="enrollMessage"></p>
-
-        <hr>
-
-        <h3>Рӯйхати хонандагон</h3>
-
-        <button type="button" onclick="loadStudents()">
-            Навсозии рӯйхат
+        <button type="submit">
+            🔍 Санҷидани файл
         </button>
+
+    </form>
+
+    <div id="excelPreviewMessage"></div>
+
+    <div id="excelPreviewResult" style="display:none;">
+
+        <h4>Натиҷаи санҷиш</h4>
+
+        <p>Хонандагони дуруст: <strong id="excelStudentCount">0</strong></p>
+
+        <p>Хатогиҳо: <strong id="excelErrorCount">0</strong></p>
+
+        <div id="excelErrors"></div>
+
+        <div id="excelImportBox" style="display:none; margin-top:15px;">
+    <button type="button" id="importExcelBtn">
+        📥 Импорт кардани хонандагон
+    </button>
+    <p id="excelImportMessage"></p>
+</div>
 
         <table>
             <thead>
                 <tr>
-                    <th>ID</th>
                     <th>Ному насаб</th>
                     <th>Телефон</th>
-                    <th>Гурӯҳҳо</th>
-                    <th>Амалҳо</th>
+                    <th>Гурӯҳ</th>
+                    <th>Самт</th>
+                    <th>Пардохт</th>
+                    <th>Китоб</th>
                 </tr>
             </thead>
 
-            <tbody id="studentsTable">
-                <tr>
-                    <td colspan="5">Маълумот ҳоло бор нашудааст.</td>
-                </tr>
-            </tbody>
+            <tbody id="excelPreviewTable"></tbody>
         </table>
 
-    </section>
+    </div>
+
+</div>
+
+<hr>
+
+
+        <h3>Бақайдгирии хонандаи нав</h3>
+
+        
+
+<!-- Бақайдгирии хонандаи нав -->
+<div class="student-form-card">
+    <div class="section-heading">
+        <h3>Бақайдгирии хонандаи нав</h3>
+        <p>Маълумоти хонандаро ворид кунед</p>
+    </div>
+
+    <form id="createStudentForm" class="student-form-grid">
+
+        <div class="student-field">
+            <label for="studentFullName">Ному насаб</label>
+            <input type="text" id="studentFullName"
+                   placeholder="Ному насаби хонанда" required>
+        </div>
+
+        <div class="student-field">
+            <label for="studentPhone">Телефон</label>
+            <input type="text" id="studentPhone"
+                   placeholder="Рақами телефон">
+        </div>
+
+        <div class="student-field">
+            <label for="studentGroup">Гурӯҳи хонанда</label>
+            <select id="studentGroup" required>
+                <option value="">Гурӯҳро интихоб кунед</option>
+            </select>
+        </div>
+
+        <div class="student-field">
+            <label for="studentMonthlyPrice">Пардохти моҳона (сомонӣ)</label>
+            <input type="number" id="studentMonthlyPrice"
+                   placeholder="Масалан: 300"
+                   min="0" step="0.01" required>
+        </div>
+
+        <div class="student-field">
+            <label for="studentBookFee">Пули китоб (сомонӣ)</label>
+            <input type="number" id="studentBookFee"
+                   placeholder="0" min="0" step="0.01" value="0">
+        </div>
+
+        <div class="student-field">
+            <label for="studentJoinedAt">Санаи дохилшавӣ</label>
+            <input type="date" id="studentJoinedAt" required>
+        </div>
+
+        <div class="student-form-actions">
+            <button type="submit">Сабт кардани хонанда</button>
+            <p id="studentMessage"></p>
+        </div>
+    </form>
+</div>
+
+
+<!-- Ба гурӯҳи дигар дохил кардани хонанда -->
+<div class="student-form-card">
+    <div class="section-heading">
+        <h3>Ба гурӯҳи дигар дохил кардани хонанда</h3>
+        <p>Хонанда ва гурӯҳи навро интихоб кунед</p>
+    </div>
+
+    <form id="enrollStudentForm" class="student-form-grid">
+
+        <div class="student-field">
+            <label for="enrollStudent">Хонанда</label>
+            <select id="enrollStudent" required>
+                <option value="">Хонандаро интихоб кунед</option>
+            </select>
+        </div>
+
+        <div class="student-field">
+            <label for="enrollGroup">Гурӯҳ</label>
+            <select id="enrollGroup" required>
+                <option value="">Гурӯҳро интихоб кунед</option>
+            </select>
+        </div>
+
+        <div class="student-field">
+            <label for="enrollMonthlyPrice">Нархи таҳсил (сомонӣ)</label>
+            <input type="number" id="enrollMonthlyPrice"
+                   min="0" step="0.01" required
+                   placeholder="Нархро ворид кунед">
+        </div>
+
+        <div class="student-field">
+            <label for="enrollBookFee">Пули китоб (сомонӣ)</label>
+            <input type="number" id="enrollBookFee"
+                   min="0" step="0.01" value="0">
+        </div>
+
+        <div class="student-field">
+            <label for="enrollJoinedAt">Санаи дохилшавӣ</label>
+            <input type="date" id="enrollJoinedAt" required>
+        </div>
+
+        <div class="student-form-actions">
+            <button type="submit">Ба гурӯҳ дохил кардан</button>
+            <p id="enrollMessage"></p>
+        </div>
+    </form>
+</div>
+
+
+<p id="enrollMessage"></p>
+
+<hr>
+
+<h3>Рӯйхати хонандагон</h3>
+
+<button type="button" onclick="loadStudents()">
+    Навсозии рӯйхат
+</button>
+
+<div class="students-toolbar">
+
+    <input
+        type="search"
+        id="studentSearch"
+        placeholder="Ҷустуҷӯи ному насаб ё телефон..."
+    >
+
+    <button type="button" id="studentSearchClearBtn">
+        Тоза кардан
+    </button>
+
+    <select id="studentGroupFilter">
+        <option value="">Ҳамаи гурӯҳҳо</option>
+    </select>
+
+    <select id="studentPageSize">
+        <option value="10">10 нафар</option>
+        <option value="20" selected>20 нафар</option>
+        <option value="50">50 нафар</option>
+        <option value="all">Ҳама</option>
+    </select>
+
+</div>
+<div id="studentsPagination"></div>
+
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Ному насаб</th>
+            <th>Телефон</th>
+            <th>Гурӯҳҳо</th>
+            <th>Амалҳо</th>
+        </tr>
+    </thead>
+
+    <tbody id="studentsTable">
+        <tr>
+            <td colspan="5">Маълумот ҳоло бор нашудааст.</td>
+        </tr>
+    </tbody>
+</table>
+</section>
+
+
 
     <!-- САҲИФАИ ПАРДОХТҲО -->
     

@@ -2,8 +2,11 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
+	"sort"
 	"strconv"
+	"strings"
 	"time"
 
 	"markaz/database"
@@ -55,7 +58,7 @@ func CreatePayment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	monthlyTotal := group.MonthlyPrice + membership.BookFee
+	monthlyTotal := membership.MonthlyPrice + membership.BookFee
 
 	var result struct {
 		Paid float64
@@ -189,26 +192,102 @@ func GetDebtors(w http.ResponseWriter, r *http.Request) {
 	}
 
 	now := time.Now()
-
-	month := int(now.Month())
-	year := now.Year()
-
-	var err error
-
-	if r.URL.Query().Get("month") != "" {
-		month, err = strconv.Atoi(r.URL.Query().Get("month"))
-		if err != nil || month < 1 || month > 12 {
-			http.Error(w, "Моҳ нодуруст аст", http.StatusBadRequest)
-			return
-		}
+	mode := r.URL.Query().Get("mode")
+	if mode == "" {
+		mode = "month"
 	}
 
-	if r.URL.Query().Get("year") != "" {
-		year, err = strconv.Atoi(r.URL.Query().Get("year"))
-		if err != nil || year < 2020 {
-			http.Error(w, "Сол нодуруст аст", http.StatusBadRequest)
+	var cutoff time.Time
+
+	if mode == "date" {
+		dateText := r.URL.Query().Get("date")
+		parsed, err := time.ParseInLocation("2006-01-02", dateText, time.Local)
+		if err != nil {
+			http.Error(w, "Сана нодуруст аст", http.StatusBadRequest)
 			return
 		}
+		cutoff = parsed.AddDate(0, 0, 1)
+
+	} else if mode == "month" {
+		month := int(now.Month())
+		year := now.Year()
+
+		var err error
+
+		if value := r.URL.Query().Get("month"); value != "" {
+			month, err = strconv.Atoi(value)
+			if err != nil || month < 1 || month > 12 {
+				http.Error(w, "Моҳ нодуруст аст", http.StatusBadRequest)
+				return
+			}
+		}
+
+		if value := r.URL.Query().Get("year"); value != "" {
+			year, err = strconv.Atoi(value)
+			if err != nil || year < 2020 {
+				http.Error(w, "Сол нодуруст аст", http.StatusBadRequest)
+				return
+			}
+		}
+
+		start := time.Date(year, time.Month(month), 1, 0, 0, 0, 0, time.Local)
+		currentMonth := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.Local)
+
+		if start.Before(currentMonth) {
+			cutoff = start.AddDate(0, 1, 0)
+		} else {
+			cutoff = now.Add(time.Nanosecond)
+		}
+	} else {
+		http.Error(w, "Намуди ҳисоб нодуруст аст", http.StatusBadRequest)
+		return
+	}
+
+	// Санаи ояндаро ҳисоб намекунем.
+	maxCutoff := now.Add(time.Nanosecond)
+	if cutoff.After(maxCutoff) {
+		cutoff = maxCutoff
+	}
+
+	type Membership struct {
+		StudentID    uint
+		FullName     string
+		Phone        string
+		GroupID      uint
+		GroupName    string
+		MonthlyPrice float64
+		BookFee      float64
+		JoinedAt     time.Time
+	}
+
+	var memberships []Membership
+
+	err := database.DB.Table("student_groups AS sg").
+		Select(`
+			sg.student_id,
+			students.full_name,
+			students.phone,
+			sg.group_id,
+			groups.name AS group_name,
+			sg.monthly_price,
+			sg.book_fee,
+			sg.joined_at
+		`).
+		Joins("JOIN students ON students.id = sg.student_id").
+		Joins("JOIN groups ON groups.id = sg.group_id").
+		Where("sg.joined_at < ?", cutoff).
+		Scan(&memberships).Error
+
+	if err != nil {
+		http.Error(w, "Хатои гирифтани гурӯҳҳо", http.StatusInternalServerError)
+		return
+	}
+
+	type PaymentKey struct {
+		StudentID uint
+		GroupID   uint
+		Month     int
+		Year      int
 	}
 
 	type Debtor struct {
@@ -220,38 +299,222 @@ func GetDebtors(w http.ResponseWriter, r *http.Request) {
 		Total     float64 `json:"total"`
 		Paid      float64 `json:"paid"`
 		Remaining float64 `json:"remaining"`
+		Months    string  `json:"months"`
 	}
 
-	var debtors []Debtor
+	type Installment struct {
+		DueDate   time.Time
+		Total     float64
+		Paid      float64
+		Remaining float64
+		Group     *Debtor
+	}
 
-	err = database.DB.Table("student_groups AS sg").
-		Select(`
-			students.id AS student_id,
-			students.full_name,
-			students.phone,
-			groups.id AS group_id,
-			groups.name AS group_name,
-			(groups.monthly_price + sg.book_fee) AS total,
-			COALESCE(p.paid, 0) AS paid,
-			(groups.monthly_price + sg.book_fee - COALESCE(p.paid, 0)) AS remaining
-		`).
-		Joins("JOIN students ON students.id = sg.student_id").
-		Joins("JOIN groups ON groups.id = sg.group_id").
-		Joins(`
-			LEFT JOIN (
-				SELECT student_id, group_id, SUM(amount) AS paid
-				FROM payments
-				WHERE month = ? AND year = ?
-				GROUP BY student_id, group_id
-			) AS p ON p.student_id = sg.student_id AND p.group_id = sg.group_id
-		`, month, year).
-		Where("(groups.monthly_price + sg.book_fee) > COALESCE(p.paid, 0)").
-		Scan(&debtors).Error
+	studentIDs := make([]uint, 0)
+	seen := make(map[uint]bool)
 
-	if err != nil {
-		http.Error(w, "Хатои гирифтани қарздорон: "+err.Error(), http.StatusInternalServerError)
+	for _, m := range memberships {
+		if !seen[m.StudentID] {
+			seen[m.StudentID] = true
+			studentIDs = append(studentIDs, m.StudentID)
+		}
+	}
+
+	if len(studentIDs) == 0 {
+		json.NewEncoder(w).Encode([]Debtor{})
 		return
 	}
 
-	json.NewEncoder(w).Encode(debtors)
+	var payments []models.Payment
+
+	if err := database.DB.
+		Where("student_id IN ? AND paid_at < ?", studentIDs, cutoff).
+		Find(&payments).Error; err != nil {
+		http.Error(w, "Хатои гирифтани пардохтҳо", http.StatusInternalServerError)
+		return
+	}
+
+	paymentMap := make(map[PaymentKey]float64)
+
+	for _, p := range payments {
+		key := PaymentKey{
+			StudentID: p.StudentID,
+			GroupID:   p.GroupID,
+			Month:     p.Month,
+			Year:      p.Year,
+		}
+		paymentMap[key] += p.Amount
+	}
+
+	var balances []models.StudentBalance
+
+	if err := database.DB.
+		Where("student_id IN ?", studentIDs).
+		Find(&balances).Error; err != nil {
+		http.Error(w, "Хатои гирифтани баланс", http.StatusInternalServerError)
+		return
+	}
+
+	balanceMap := make(map[uint]float64)
+
+	for _, b := range balances {
+		balanceMap[b.StudentID] = b.Amount
+	}
+
+	monthNames := []string{
+		"Январ", "Феврал", "Март", "Апрел",
+		"Май", "Июн", "Июл", "Август",
+		"Сентябр", "Октябр", "Ноябр", "Декабр",
+	}
+
+	var debtors []*Debtor
+	installmentsByStudent := make(map[uint][]*Installment)
+
+	for _, m := range memberships {
+		monthlyTotal := m.MonthlyPrice + m.BookFee
+
+		if monthlyTotal <= 0 || m.JoinedAt.IsZero() {
+			continue
+		}
+
+		debtor := &Debtor{
+			StudentID: m.StudentID,
+			FullName:  m.FullName,
+			Phone:     m.Phone,
+			GroupID:   m.GroupID,
+			GroupName: m.GroupName,
+		}
+
+		joined := m.JoinedAt.In(time.Local)
+
+		cursor := time.Date(
+			joined.Year(), joined.Month(), 1,
+			0, 0, 0, 0, time.Local,
+		)
+
+		for !cursor.After(cutoff) {
+			year := cursor.Year()
+			month := int(cursor.Month())
+
+			lastDay := time.Date(
+				year, cursor.Month()+1, 0,
+				0, 0, 0, 0, time.Local,
+			).Day()
+
+			dueDay := joined.Day()
+			if dueDay > lastDay {
+				dueDay = lastDay
+			}
+
+			dueDate := time.Date(
+				year, cursor.Month(), dueDay,
+				0, 0, 0, 0, time.Local,
+			)
+
+			// Пеш аз рӯзи пардохт қарз ҳисоб намешавад.
+			if !dueDate.Before(cutoff) {
+				break
+			}
+
+			// Моҳҳои пеш аз дохилшавӣ ҳисоб намешаванд.
+			if !dueDate.Before(joined) {
+				key := PaymentKey{
+					StudentID: m.StudentID,
+					GroupID:   m.GroupID,
+					Month:     month,
+					Year:      year,
+				}
+
+				paid := paymentMap[key]
+				if paid > monthlyTotal {
+					paid = monthlyTotal
+				}
+
+				remaining := monthlyTotal - paid
+
+				debtor.Total += monthlyTotal
+				debtor.Paid += paid
+				debtor.Remaining += remaining
+
+				if remaining > 0 {
+					installment := &Installment{
+						DueDate:   dueDate,
+						Total:     monthlyTotal,
+						Paid:      paid,
+						Remaining: remaining,
+						Group:     debtor,
+					}
+
+					installmentsByStudent[m.StudentID] =
+						append(installmentsByStudent[m.StudentID], installment)
+				}
+			}
+
+			cursor = cursor.AddDate(0, 1, 0)
+		}
+
+		if debtor.Remaining > 0 {
+			debtors = append(debtors, debtor)
+		}
+	}
+
+	// Баланс ба қарзҳои қадимтарин, дар ҳамаи гурӯҳҳо,
+	// танҳо як маротиба тақсим карда мешавад.
+	for studentID, installments := range installmentsByStudent {
+		sort.Slice(installments, func(i, j int) bool {
+			return installments[i].DueDate.Before(installments[j].DueDate)
+		})
+
+		balance := balanceMap[studentID]
+
+		for _, item := range installments {
+			if balance <= 0 {
+				break
+			}
+
+			use := item.Remaining
+			if use > balance {
+				use = balance
+			}
+
+			item.Remaining -= use
+			item.Paid += use
+
+			item.Group.Paid += use
+			item.Group.Remaining -= use
+
+			balance -= use
+		}
+	}
+
+	// Сохтани рӯйхати моҳҳои қарздор.
+	result := make([]Debtor, 0)
+
+	for _, debtor := range debtors {
+		if debtor.Remaining <= 0 {
+			continue
+		}
+
+		var months []string
+
+		for _, item := range installmentsByStudent[debtor.StudentID] {
+			if item.Group != debtor || item.Remaining <= 0 {
+				continue
+			}
+
+			name := monthNames[int(item.DueDate.Month())-1]
+
+			months = append(months, fmt.Sprintf(
+				"%s %d: %.2f сомонӣ",
+				name,
+				item.DueDate.Year(),
+				item.Remaining,
+			))
+		}
+
+		debtor.Months = strings.Join(months, "; ")
+		result = append(result, *debtor)
+	}
+
+	json.NewEncoder(w).Encode(result)
 }
